@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f3d2e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Coinche">
+<title>Coinche — Compteur de points</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  :root {
+    --felt: #0f3d2e;
+    --felt-2: #134a38;
+    --felt-3: #1b5c46;
+    --line: rgba(255,255,255,.10);
+    --card: #fbf7ee;
+    --card-2: #f1ead9;
+    --ink: #1d2420;
+    --ink-2: #5d665f;
+    --gold: #e2b65b;
+    --red: #c8423b;
+    --green: #2f9e66;
+    --nous: #3f8cff;
+    --eux: #e0734a;
+    --radius: 16px;
+    --safe-b: env(safe-area-inset-bottom, 0px);
+    --safe-t: env(safe-area-inset-top, 0px);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; }
+  body {
+    font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--card);
+    background: radial-gradient(120% 80% at 50% 0%, var(--felt-3), var(--felt) 60%) fixed, var(--felt);
+    min-height: 100vh;
+    padding-bottom: calc(84px + var(--safe-b));
+  }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  .wrap { max-width: 540px; margin: 0 auto; padding: calc(12px + var(--safe-t)) 14px 16px; }
+
+  header.top { display: flex; align-items: center; justify-content: space-between; margin: 4px 2px 14px; }
+  header.top h1 { font-size: 22px; margin: 0; letter-spacing: .3px; display: flex; align-items: center; gap: 8px; }
+  header.top h1 .suits { font-size: 16px; opacity: .85; letter-spacing: 2px; }
+  .r { color: #ff8a80; }
+  .icon-btn {
+    width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line);
+    background: rgba(255,255,255,.06); display: grid; place-items: center; font-size: 18px;
+  }
+
+  /* ---------- views ---------- */
+  .view { display: none; animation: fade .18s ease; }
+  .view.active { display: block; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+  /* ---------- panels ---------- */
+  .panel {
+    background: var(--card); color: var(--ink); border-radius: var(--radius);
+    padding: 14px; margin-bottom: 12px; box-shadow: 0 6px 18px rgba(0,0,0,.22);
+  }
+  .panel h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); margin: 0 0 10px; font-weight: 700; }
+  .row { display: flex; gap: 10px; align-items: center; }
+  .row + .row { margin-top: 12px; }
+  .field-label { font-size: 13px; color: var(--ink-2); font-weight: 600; margin: 12px 0 6px; }
+  .field-label:first-child { margin-top: 0; }
+  .muted { color: var(--ink-2); font-size: 13px; }
+
+  /* segmented controls */
+  .seg { display: flex; background: var(--card-2); border-radius: 12px; padding: 3px; gap: 3px; }
+  .seg button {
+    flex: 1; border: 0; background: transparent; padding: 10px 6px; border-radius: 9px;
+    font-weight: 600; font-size: 15px; color: var(--ink-2); min-height: 42px;
+  }
+  .seg button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+  .seg.team button.on[data-v="nous"] { background: var(--nous); color: #fff; }
+  .seg.team button.on[data-v="eux"] { background: var(--eux); color: #fff; }
+
+  /* contract chips */
+  .chips { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .chips button {
+    border: 1px solid #ddd3bd; background: #fff; border-radius: 10px; padding: 10px 0;
+    font-weight: 700; font-size: 16px; color: var(--ink); min-height: 44px;
+  }
+  .chips button.on { background: var(--felt-2); border-color: var(--felt-2); color: #fff; }
+  .chips button.wide { grid-column: span 2; }
+
+  /* points input */
+  .points-box { display: flex; align-items: stretch; gap: 8px; }
+  .stepper { width: 52px; border: 1px solid #ddd3bd; background: #fff; border-radius: 12px; font-size: 24px; font-weight: 700; color: var(--ink); }
+  .big-input {
+    flex: 1; min-width: 0; text-align: center; font-size: 34px; font-weight: 800; color: var(--ink);
+    border: 2px solid #ddd3bd; border-radius: 12px; background: #fff; padding: 6px 4px;
+    font-variant-numeric: tabular-nums;
+  }
+  .big-input:focus { outline: none; border-color: var(--felt-3); }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .split .cell { background: var(--card-2); border-radius: 12px; padding: 8px 10px; }
+  .split .cell .k { font-size: 12px; color: var(--ink-2); font-weight: 600; }
+  .split .cell .v { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .split .cell .v small { font-size: 12px; font-weight: 600; color: var(--ink-2); }
+
+  .toggle { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; }
+  .switch { position: relative; width: 50px; height: 30px; flex: none; }
+  .switch input { opacity: 0; width: 100%; height: 100%; position: absolute; margin: 0; z-index: 1; cursor: pointer; }
+  .switch span { position: absolute; inset: 0; background: #cfc6b2; border-radius: 30px; transition: .2s; }
+  .switch span::after { content: ""; position: absolute; left: 3px; top: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: .2s; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+  .switch input:checked + span { background: var(--green); }
+  .switch input:checked + span::after { transform: translateX(20px); }
+
+  .ann { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .ann .box { background: var(--card-2); border-radius: 12px; padding: 8px; }
+  .ann .head { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; font-weight: 700; color: var(--ink-2); }
+  .ann .val { font-size: 22px; font-weight: 800; color: var(--ink); }
+  .ann .quick { display: flex; gap: 4px; margin-top: 6px; flex-wrap: wrap; }
+  .ann .quick button { flex: 1; border: 1px solid #ddd3bd; background: #fff; border-radius: 8px; padding: 6px 0; font-size: 13px; font-weight: 700; color: var(--ink); min-width: 38px; }
+
+  /* result card */
+  .result { border: 2px solid transparent; }
+  .quickbar {
+    position: sticky; bottom: calc(72px + var(--safe-b)); z-index: 5; margin: 0 -4px 12px;
+    display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 10px; border-radius: 14px;
+    background: rgba(251,247,238,.97); color: var(--ink); box-shadow: 0 6px 20px rgba(0,0,0,.35);
+  }
+  .quickbar .qs { flex: 1; min-width: 0; display: flex; flex-direction: column; font-weight: 800; font-variant-numeric: tabular-nums; font-size: 14px; line-height: 1.25; }
+  .quickbar .qs .a { color: var(--nous); }
+  .quickbar .qs .b { color: var(--eux); }
+  .quickbar .btn { width: auto; padding: 10px 14px; min-height: 42px; font-size: 15px; }
+  .result.ok { border-color: var(--green); }
+  .result.ko { border-color: var(--red); }
+  .status { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .badge { font-weight: 800; font-size: 15px; padding: 5px 10px; border-radius: 999px; color: #fff; white-space: nowrap; }
+  .badge.ok { background: var(--green); }
+  .badge.ko { background: var(--red); }
+  .scoreline { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+  .scoreline .t { border-radius: 12px; padding: 8px 10px; color: #fff; }
+  .scoreline .t .n { font-size: 13px; opacity: .9; font-weight: 600; }
+  .scoreline .t .p { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .t.nous { background: var(--nous); }
+  .t.eux { background: var(--eux); }
+  .btn {
+    display: block; width: 100%; border: 0; border-radius: 12px; padding: 13px; font-weight: 800; font-size: 16px;
+    background: var(--felt-2); color: #fff; min-height: 48px;
+  }
+  .btn.gold { background: var(--gold); color: #2a2110; }
+  .btn.ghost { background: transparent; border: 1px solid var(--line); color: var(--card); }
+  .btn.ghost.dark { border-color: #ddd3bd; color: var(--ink); }
+  .btn.danger { background: transparent; color: var(--red); border: 1px solid #e6b8b4; }
+  .btns { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
+
+  /* scoreboard */
+  .board { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .team-card { border-radius: var(--radius); padding: 14px; color: #fff; position: relative; overflow: hidden; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+  .team-card.nous { background: linear-gradient(150deg, #4f97ff, #2a6fd8); }
+  .team-card.eux { background: linear-gradient(150deg, #ef8659, #c95a33); }
+  .team-card .name { font-weight: 700; font-size: 15px; opacity: .95; }
+  .team-card .score { font-size: 44px; font-weight: 900; line-height: 1.05; font-variant-numeric: tabular-nums; }
+  .team-card .bar { height: 6px; background: rgba(255,255,255,.28); border-radius: 6px; margin-top: 8px; overflow: hidden; }
+  .team-card .bar i { display: block; height: 100%; background: #fff; border-radius: 6px; transition: width .3s; }
+  .team-card.lead::after { content: "♛"; position: absolute; right: 12px; top: 8px; font-size: 22px; opacity: .9; }
+  .target { text-align: center; color: rgba(255,255,255,.7); font-size: 13px; margin: -4px 0 12px; }
+  .winner { background: var(--gold); color: #2a2110; text-align: center; font-weight: 800; padding: 12px; border-radius: var(--radius); margin-bottom: 12px; }
+
+  .hist { list-style: none; margin: 0; padding: 0; }
+  .hist li { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid #e7dfcc; }
+  .hist li:first-child { border-top: 0; }
+  .hist .num { width: 28px; height: 28px; border-radius: 50%; background: var(--card-2); display: grid; place-items: center; font-size: 12px; font-weight: 800; color: var(--ink-2); flex: none; }
+  .hist .main { flex: 1; min-width: 0; }
+  .hist .what { font-weight: 700; font-size: 15px; }
+  .hist .sub { font-size: 12px; color: var(--ink-2); }
+  .hist .pts { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; font-size: 14px; line-height: 1.3; }
+  .hist .pts .a { color: var(--nous); }
+  .hist .pts .b { color: var(--eux); }
+  .hist .del { border: 0; background: transparent; color: #b5ab95; font-size: 20px; padding: 4px 6px; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 800; padding: 1px 6px; border-radius: 6px; vertical-align: 1px; }
+  .tag.ok { background: #d8f0e3; color: #1d7a4b; }
+  .tag.ko { background: #f6d9d6; color: #a1302a; }
+  .tag.c { background: #f3e4bd; color: #7a5a12; }
+  .empty { text-align: center; color: var(--ink-2); padding: 18px 6px; font-size: 14px; }
+
+  /* tables */
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { padding: 8px 6px; text-align: center; border-top: 1px solid #e7dfcc; font-size: 15px; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-2); border-top: 0; }
+  td:first-child { font-weight: 800; }
+  tr.hl td { background: #fff1c9; }
+  .cards td:first-child { text-align: left; font-weight: 600; }
+  .note { font-size: 13px; color: var(--ink-2); margin: 10px 0 0; }
+
+  /* bottom nav */
+  nav.tabs {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+    background: rgba(9, 38, 28, .92); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border-top: 1px solid var(--line); padding: 6px 8px calc(6px + var(--safe-b));
+  }
+  nav.tabs .in { max-width: 540px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); }
+  nav.tabs button { border: 0; background: transparent; color: rgba(255,255,255,.6); padding: 6px 0; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; font-weight: 600; min-height: 52px; }
+  nav.tabs button .ic { font-size: 21px; line-height: 1; }
+  nav.tabs button.on { color: var(--gold); }
+
+  /* sheet (settings) */
+  .sheet-bg { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 20; display: none; }
+  .sheet-bg.open { display: block; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; transform: translateY(105%); transition: transform .25s ease; max-height: 88vh; overflow: auto; }
+  .sheet.open { transform: none; }
+  .sheet .panel { max-width: 540px; margin: 0 auto; border-radius: 20px 20px 0 0; padding-bottom: calc(18px + var(--safe-b)); margin-bottom: 0; }
+  .text-input { width: 100%; border: 1px solid #ddd3bd; border-radius: 10px; padding: 10px; background: #fff; color: var(--ink); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .toggle .lbl b { display: block; font-size: 15px; }
+  .toggle .lbl span { display: block; font-size: 12px; color: var(--ink-2); }
+  .editing { background: var(--gold); color: #2a2110; font-weight: 700; padding: 8px 12px; border-radius: 12px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+  .editing button { border: 0; background: rgba(0,0,0,.12); border-radius: 8px; padding: 4px 10px; font-weight: 700; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Coinche <span class="suits">♠<span class="r">♥</span><span class="r">♦</span>♣</span></h1>
+    <button class="icon-btn" id="openSettings" aria-label="Réglages">⚙︎</button>
+  </header>
+
+  <!-- ===================== PARTIE ===================== -->
+  <section class="view" id="v-partie">
+    <div id="winner" class="winner hidden"></div>
+    <div class="board">
+      <div class="team-card nous" id="tc-nous"><div class="name" data-team="nous">Nous</div><div class="score" id="s-nous">0</div><div class="bar"><i id="b-nous"></i></div></div>
+      <div class="team-card eux" id="tc-eux"><div class="name" data-team="eux">Eux</div><div class="score" id="s-eux">0</div><div class="bar"><i id="b-eux"></i></div></div>
+    </div>
+    <div class="target" id="targetLbl"></div>
+    <button class="btn gold" id="newDonne" style="margin-bottom:12px">＋ Nouvelle donne</button>
+    <div class="panel">
+      <h2>Donnes</h2>
+      <ul class="hist" id="hist"></ul>
+    </div>
+    <div class="grid2">
+      <button class="btn ghost" id="undo">↶ Annuler la dernière</button>
+      <button class="btn ghost" id="newGame">Nouvelle partie</button>
+    </div>
+  </section>
+
+  <!-- ===================== CALCULETTE ===================== -->
+  <section class="view" id="v-calc">
+    <div class="editing hidden" id="editingBar"><span id="editingTxt"></span><button id="cancelEdit">Annuler</button></div>
+
+    <div class="panel">
+      <div class="field-label">Preneur</div>
+      <div class="seg team" data-k="taker"><button data-v="nous" class="tn-nous">Nous</button><button data-v="eux" class="tn-eux">Eux</button></div>
+
+      <div class="field-label">Contrat</div>
+      <div class="chips" id="contrats"></div>
+
+      <div class="field-label">Atout</div>
+      <div class="seg" data-k="mode"><button data-v="classique">Couleur</button><button data-v="sa">Sans atout</button><button data-v="ta">Tout atout</button></div>
+
+      <div class="field-label">Coinche</div>
+      <div class="seg" data-k="coinche"><button data-v="1">Non</button><button data-v="2">Coinché</button><button data-v="4">Surcoinché</button></div>
+    </div>
+
+    <div class="panel">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">Points comptés</h2>
+        <span class="muted" id="totalLbl">sur 162</span>
+      </div>
+      <div class="seg" data-k="side" style="margin:10px 0"><button data-v="att">Par l'attaque</button><button data-v="def">Par la défense</button></div>
+      <div class="points-box">
+        <button class="stepper" data-step="-1" aria-label="moins">−</button>
+        <input class="big-input" id="pts" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" value="" placeholder="0">
+        <button class="stepper" data-step="1" aria-label="plus">+</button>
+      </div>
+      <div class="split">
+        <div class="cell"><div class="k">Attaque</div><div class="v" id="attLine">—</div></div>
+        <div class="cell"><div class="k">Défense</div><div class="v" id="defLine">—</div></div>
+      </div>
+      <div class="toggle" style="margin-top:8px">
+        <div class="lbl"><b>Capot</b><span>L'attaque a fait tous les plis (250)</span></div>
+        <label class="switch"><input type="checkbox" id="capot"><span></span></label>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="field-label">Belote / Rebelote</div>
+      <div class="seg" data-k="belote"><button data-v="">Aucune</button><button data-v="att">Attaque</button><button data-v="def">Défense</button></div>
+
+      <div class="field-label">Annonces <span style="font-weight:400">(hors belote, seulement le camp qui a la meilleure)</span></div>
+      <div class="ann">
+        <div class="box" data-ann="annAtt">
+          <div class="head"><span>Attaque</span><span class="val">0</span></div>
+          <div class="quick"><button data-add="20">+20</button><button data-add="50">+50</button><button data-add="100">+100</button><button data-add="0">↺</button></div>
+        </div>
+        <div class="box" data-ann="annDef">
+          <div class="head"><span>Défense</span><span class="val">0</span></div>
+          <div class="quick"><button data-add="20">+20</button><button data-add="50">+50</button><button data-add="100">+100</button><button data-add="0">↺</button></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="quickbar" id="quickbar">
+      <span class="badge" id="qBadge">—</span>
+      <div class="qs"><span class="a" id="qNous">+0</span><span class="b" id="qEux">+0</span></div>
+      <button class="btn" id="qSave">Enregistrer</button>
+    </div>
+
+    <div class="panel result" id="result">
+      <div class="status">
+        <div>
+          <div style="font-weight:800;font-size:17px" id="resTitle">—</div>
+          <div class="muted" id="resNeed"></div>
+        </div>
+        <span class="badge" id="resBadge">—</span>
+      </div>
+      <div class="scoreline">
+        <div class="t nous"><div class="n tn-nous">Nous</div><div class="p" id="resNous">0</div></div>
+        <div class="t eux"><div class="n tn-eux">Eux</div><div class="p" id="resEux">0</div></div>
+      </div>
+      <div class="btns">
+        <button class="btn ghost dark" id="clear">Effacer</button>
+        <button class="btn" id="save">Enregistrer la donne</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== TOUT ATOUT ===================== -->
+  <section class="view" id="v-ta">
+    <div class="panel">
+      <h2>Convertisseur tout atout</h2>
+      <div class="points-box">
+        <input class="big-input" id="taIn" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="Points réels (sur 258)">
+      </div>
+      <div class="split">
+        <div class="cell"><div class="k">Sur 162</div><div class="v" id="taConv">—</div></div>
+        <div class="cell"><div class="k">Points marqués</div><div class="v" id="taMarq">—</div></div>
+      </div>
+      <p class="note">Toutes les couleurs sont atout : le jeu vaut 258 points (4 × 62 + 10 de der). On ramène sur 162 par la règle de trois (× 162 / 258), puis on arrondit à la dizaine.</p>
+    </div>
+    <div class="panel">
+      <h2>Faire / faire chuter un contrat</h2>
+      <table id="taContrats"><thead><tr><th>Contrat</th><th>L'attaque doit faire</th><th>La défense fait chuter avec</th></tr></thead><tbody></tbody></table>
+      <p class="note" id="taRuleNote"></p>
+    </div>
+    <div class="panel">
+      <h2>Points marqués</h2>
+      <table id="taPoints"><thead><tr><th>Marqué</th><th>Points réels</th></tr></thead><tbody></tbody></table>
+    </div>
+  </section>
+
+  <!-- ===================== MEMO ===================== -->
+  <section class="view" id="v-memo">
+    <div class="panel">
+      <h2>Valeur des cartes</h2>
+      <table class="cards">
+        <thead><tr><th style="text-align:left">Carte</th><th>Atout</th><th>Couleur</th><th>Sans atout</th><th>Tout atout</th></tr></thead>
+        <tbody>
+          <tr><td>Valet</td><td>20</td><td>2</td><td>2</td><td>20</td></tr>
+          <tr><td>9</td><td>14</td><td>0</td><td>0</td><td>14</td></tr>
+          <tr><td>As</td><td>11</td><td>11</td><td>19</td><td>11</td></tr>
+          <tr><td>10</td><td>10</td><td>10</td><td>10</td><td>10</td></tr>
+          <tr><td>Roi</td><td>4</td><td>4</td><td>4</td><td>4</td></tr>
+          <tr><td>Dame</td><td>3</td><td>3</td><td>3</td><td>3</td></tr>
+          <tr><td>8 / 7</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+          <tr><td>Total jeu</td><td colspan="2">162</td><td>162</td><td>258</td></tr>
+        </tbody>
+      </table>
+      <p class="note">Ordre à l'atout : V 9 A 10 R D 8 7. Hors atout : A 10 R D V 9 8 7. Totaux avec le 10 de der.</p>
+    </div>
+    <div class="panel">
+      <h2>Annonces</h2>
+      <table class="cards">
+        <tbody>
+          <tr><td>Carré de valets</td><td>200</td></tr>
+          <tr><td>Carré de 9</td><td>150</td></tr>
+          <tr><td>Carré d'as, 10, rois ou dames</td><td>100</td></tr>
+          <tr><td>Cent (5 cartes qui se suivent)</td><td>100</td></tr>
+          <tr><td>Cinquante (4 cartes)</td><td>50</td></tr>
+          <tr><td>Tierce (3 cartes)</td><td>20</td></tr>
+          <tr><td>Belote-Rebelote (R + D d'atout)</td><td>20</td></tr>
+          <tr><td>Capot</td><td>250</td></tr>
+        </tbody>
+      </table>
+      <p class="note">Seul le camp qui a l'annonce la plus forte marque ses annonces. Les annonces aident à faire un contrat mais pas à le faire chuter. La belote compte toujours pour le camp qui la détient.</p>
+    </div>
+    <div class="panel">
+      <h2>Comment la partie est comptée</h2>
+      <p class="note" style="margin-top:0" id="rulesText"></p>
+    </div>
+  </section>
+</div>
+
+<nav class="tabs"><div class="in">
+  <button data-view="partie"><span class="ic">🏆</span>Partie</button>
+  <button data-view="calc"><span class="ic">🧮</span>Calculette</button>
+  <button data-view="ta"><span class="ic">♛</span>Tout atout</button>
+  <button data-view="memo"><span class="ic">📖</span>Mémo</button>
+</div></nav>
+
+<!-- ===================== RÉGLAGES ===================== -->
+<div class="sheet-bg" id="sheetBg"></div>
+<div class="sheet" id="sheet"><div class="panel">
+  <div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">Réglages</h2><button class="icon-btn" id="closeSettings" style="color:var(--ink);border-color:#ddd3bd">✕</button></div>
+  <div class="field-label">Noms des équipes</div>
+  <div class="grid2"><input class="text-input" id="nameNous" maxlength="16"><input class="text-input" id="nameEux" maxlength="16"></div>
+  <div class="field-label">Partie en</div>
+  <div class="seg" data-k="target" id="targetSeg"><button data-v="1000">1000</button><button data-v="1500">1500</button><button data-v="2000">2000</button><button data-v="3000">3000</button></div>
+  <div class="field-label">Comptage</div>
+  <div class="seg" data-k="comptage"><button data-v="points">Points faits + contrat</button><button data-v="contrat">Contrat seul</button></div>
+  <div class="toggle" style="margin-top:10px"><div class="lbl"><b>Plus que la défense</b><span>L'attaque doit aussi dépasser la défense (82 mini pour un 80)</span></div><label class="switch"><input type="checkbox" data-rule="plusQueDefense"><span></span></label></div>
+  <div class="toggle"><div class="lbl"><b>Arrondi à la dizaine</b><span>82 → 80, 85 → 90</span></div><label class="switch"><input type="checkbox" data-rule="arrondi"><span></span></label></div>
+  <div class="toggle"><div class="lbl"><b>Annonces de l'attaque à la défense en cas de chute</b><span>Sinon l'attaque les conserve</span></div><label class="switch"><input type="checkbox" data-rule="chuteAnnoncesAtt"><span></span></label></div>
+  <p class="note">Les réglages s'appliquent aux prochaines donnes ; les donnes déjà enregistrées gardent leurs points.</p>
+</div></div>
+
+<script src="calc.js"></script>
+<script>
+(function () {
+  'use strict';
+  var C = window.Coinche;
+  var KEY = 'coinche.v1';
+  var CONTRATS = [80, 90, 100, 110, 120, 130, 140, 150, 160, 170, 180, 250];
+  var MODES = { classique: 'Couleur', sa: 'Sans atout', ta: 'Tout atout' };
+
+  function freshDonne() {
+    return { taker: 'nous', contrat: 80, mode: 'classique', coinche: 1, side: 'att', pts: '', capot: false, belote: '', annAtt: 0, annDef: 0 };
+  }
+  var defaults = {
+    names: { nous: 'Nous', eux: 'Eux' },
+    target: 1000,
+    rules: JSON.parse(JSON.stringify(C.DEFAULT_RULES)),
+    donnes: [],
+    draft: freshDonne(),
+    editing: null,
+    view: 'partie'
+  };
+  var S;
+  try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { S = {}; }
+  for (var k in defaults) if (S[k] === undefined) S[k] = JSON.parse(JSON.stringify(defaults[k]));
+  for (k in C.DEFAULT_RULES) if (S.rules[k] === undefined) S.rules[k] = C.DEFAULT_RULES[k];
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function contratLbl(c) { return c === 250 ? 'Capot' : String(c); }
+  function fmt(n) { return (Math.round(n * 10) / 10).toString().replace('.', ','); }
+
+  /* ---------- navigation ---------- */
+  function show(view) {
+    S.view = view; save();
+    $$('.view').forEach(function (v) { v.classList.toggle('active', v.id === 'v-' + view); });
+    $$('nav.tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.view === view); });
+    window.scrollTo(0, 0);
+  }
+  $$('nav.tabs button').forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.view); }); });
+
+  /* ---------- calculette ---------- */
+  var chips = $('#contrats');
+  CONTRATS.forEach(function (c) {
+    var b = document.createElement('button');
+    b.textContent = contratLbl(c); b.dataset.v = c;
+    if (c === 250) b.className = 'wide';
+    chips.appendChild(b);
+  });
+  chips.addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    S.draft.contrat = +b.dataset.v;
+    if (S.draft.contrat === 250) S.draft.capot = true;
+    renderCalc();
+  });
+
+  $$('#v-calc .seg').forEach(function (seg) {
+    seg.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      var key = seg.dataset.k, v = b.dataset.v;
+      if (key === 'coinche') v = +v;
+      if (key === 'side' && S.draft.side !== v && S.draft.pts !== '') {
+        // On garde la même donne : on bascule la saisie vers l'autre camp.
+        S.draft.pts = String(C.total(S.draft.mode) - (+S.draft.pts || 0));
+      }
+      S.draft[key] = v;
+      renderCalc();
+    });
+  });
+
+  var ptsIn = $('#pts');
+  ptsIn.addEventListener('input', function () {
+    var v = ptsIn.value.replace(/[^0-9]/g, '');
+    var T = C.total(S.draft.mode);
+    if (v !== '' && +v > T) v = String(T);
+    S.draft.pts = v;
+    S.draft.capot = false;
+    renderCalc(true);
+  });
+  ptsIn.addEventListener('focus', function () { setTimeout(function () { ptsIn.select(); }, 0); });
+  $$('.stepper').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var T = C.total(S.draft.mode);
+      var v = (+S.draft.pts || 0) + (+b.dataset.step);
+      S.draft.pts = String(Math.max(0, Math.min(T, v)));
+      S.draft.capot = false;
+      renderCalc();
+    });
+  });
+  $('#capot').addEventListener('change', function (e) { S.draft.capot = e.target.checked; renderCalc(); });
+
+  $$('.ann .box').forEach(function (box) {
+    box.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      var key = box.dataset.ann, add = +b.dataset.add;
+      S.draft[key] = add === 0 ? 0 : (S.draft[key] || 0) + add;
+      renderCalc();
+    });
+  });
+
+  function draftToDonne(d) {
+    var T = C.total(d.mode);
+    var v = Math.min(T, +d.pts || 0);
+    return {
+      contrat: d.contrat, mode: d.mode, coinche: d.coinche, capot: d.capot,
+      attReal: d.side === 'att' ? v : T - v,
+      belote: d.belote || null, annAtt: d.annAtt, annDef: d.annDef
+    };
+  }
+
+  function computeDraft() {
+    var d = S.draft, donne = draftToDonne(d);
+    var res = C.scoreDonne(donne, S.rules);
+    var nous = d.taker === 'nous' ? res.att : res.def;
+    var eux = d.taker === 'nous' ? res.def : res.att;
+    return { donne: donne, res: res, nous: nous, eux: eux };
+  }
+
+  function setSeg(key, val) {
+    $$('#v-calc .seg[data-k="' + key + '"] button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === String(val)); });
+  }
+
+  function renderCalc(fromInput) {
+    var d = S.draft;
+    setSeg('taker', d.taker); setSeg('mode', d.mode); setSeg('coinche', d.coinche);
+    setSeg('side', d.side); setSeg('belote', d.belote || '');
+    $$('#contrats button').forEach(function (b) { b.classList.toggle('on', +b.dataset.v === d.contrat); });
+    var T = C.total(d.mode);
+    if (+d.pts > T) d.pts = String(T);
+    if (!fromInput) ptsIn.value = d.capot ? '' : d.pts;
+    ptsIn.placeholder = d.capot ? 'Capot' : '0';
+    $('#capot').checked = !!d.capot;
+    $('#totalLbl').textContent = 'sur ' + T;
+    $$('.ann .box').forEach(function (box) { $('.val', box).textContent = d[box.dataset.ann] || 0; });
+
+    var c = computeDraft(), r = c.res;
+    var ta = d.mode === 'ta';
+    function line(real, conv, cards) {
+      if (d.capot) return real === T ? '250' : '0';
+      return real + (ta ? ' <small>≈ ' + fmt(conv) + '</small>' : '') + ' <small>→ ' + cards + '</small>';
+    }
+    $('#attLine').innerHTML = line(r.attReal, r.attConv, r.attCards);
+    $('#defLine').innerHTML = line(r.defReal, r.defConv, r.defCards);
+
+    var title = (d.taker === 'nous' ? S.names.nous : S.names.eux) + ' · ' + contratLbl(d.contrat) + ' ' + MODES[d.mode] +
+      (d.coinche === 2 ? ' · coinché' : d.coinche === 4 ? ' · surcoinché' : '');
+    $('#resTitle').textContent = title;
+    var need = '';
+    if (d.contrat === 250) need = 'Il faut faire tous les plis';
+    else {
+      var m = C.minAttaque(draftToDonne(d), S.rules);
+      need = m === null ? 'Impossible sans capot' : 'Attaque : ' + m + ' pts réels mini · défense chute à ' + (T - m + 1);
+    }
+    $('#resNeed').textContent = need;
+    var badge = $('#resBadge');
+    badge.textContent = r.made ? 'Réussi' : 'Chuté';
+    badge.className = 'badge ' + (r.made ? 'ok' : 'ko');
+    $('#result').className = 'panel result ' + (r.made ? 'ok' : 'ko');
+    $('#resNous').textContent = '+' + c.nous;
+    $('#resEux').textContent = '+' + c.eux;
+    $('#qBadge').textContent = badge.textContent; $('#qBadge').className = badge.className;
+    $('#qNous').textContent = S.names.nous + ' +' + c.nous;
+    $('#qEux').textContent = S.names.eux + ' +' + c.eux;
+    $('#qSave').textContent = S.editing !== null ? 'Mettre à jour' : 'Enregistrer';
+
+    $('#editingBar').classList.toggle('hidden', S.editing === null);
+    if (S.editing !== null) $('#editingTxt').textContent = 'Modification de la donne n° ' + (S.editing + 1);
+    $('#save').textContent = S.editing !== null ? 'Mettre à jour' : 'Enregistrer la donne';
+    save();
+  }
+
+  $('#clear').addEventListener('click', function () {
+    var keep = { taker: S.draft.taker };
+    S.draft = freshDonne(); S.draft.taker = keep.taker;
+    renderCalc();
+  });
+  $('#cancelEdit').addEventListener('click', function () { S.editing = null; S.draft = freshDonne(); renderCalc(); show('partie'); });
+
+  $('#qSave').addEventListener('click', function () { $('#save').click(); });
+  $('#save').addEventListener('click', function () {
+    var c = computeDraft();
+    var entry = { draft: JSON.parse(JSON.stringify(S.draft)), made: c.res.made, nous: c.nous, eux: c.eux };
+    if (S.editing !== null && S.donnes[S.editing]) S.donnes[S.editing] = entry;
+    else S.donnes.push(entry);
+    var nextTaker = S.draft.taker;
+    S.editing = null;
+    S.draft = freshDonne(); S.draft.taker = nextTaker;
+    renderCalc(); renderPartie(); show('partie');
+  });
+
+  /* ---------- partie ---------- */
+  function totals() {
+    var t = { nous: 0, eux: 0 };
+    S.donnes.forEach(function (x) { t.nous += x.nous; t.eux += x.eux; });
+    return t;
+  }
+  function renderNames() {
+    $$('[data-team="nous"], .tn-nous').forEach(function (e) { e.textContent = S.names.nous; });
+    $$('[data-team="eux"], .tn-eux').forEach(function (e) { e.textContent = S.names.eux; });
+  }
+  function renderPartie() {
+    renderNames();
+    var t = totals();
+    $('#s-nous').textContent = t.nous; $('#s-eux').textContent = t.eux;
+    $('#b-nous').style.width = Math.min(100, t.nous / S.target * 100) + '%';
+    $('#b-eux').style.width = Math.min(100, t.eux / S.target * 100) + '%';
+    $('#tc-nous').classList.toggle('lead', t.nous > t.eux);
+    $('#tc-eux').classList.toggle('lead', t.eux > t.nous);
+    $('#targetLbl').textContent = 'Partie en ' + S.target + ' points';
+    var w = $('#winner');
+    var winner = null;
+    if (t.nous >= S.target || t.eux >= S.target) winner = t.nous === t.eux ? null : (t.nous > t.eux ? 'nous' : 'eux');
+    w.classList.toggle('hidden', !winner);
+    if (winner) w.textContent = '🏆 ' + S.names[winner] + ' remporte la partie !';
+
+    var ul = $('#hist');
+    if (!S.donnes.length) { ul.innerHTML = '<li class="empty">Aucune donne pour l\'instant.<br>Appuyez sur « Nouvelle donne ».</li>'; return; }
+    var html = '';
+    for (var i = S.donnes.length - 1; i >= 0; i--) {
+      var x = S.donnes[i], d = x.draft;
+      html += '<li data-i="' + i + '"><span class="num">' + (i + 1) + '</span><div class="main">' +
+        '<div class="what">' + esc(S.names[d.taker]) + ' · ' + contratLbl(d.contrat) + ' ' + MODES[d.mode] + '</div>' +
+        '<div class="sub"><span class="tag ' + (x.made ? 'ok">Réussi' : 'ko">Chuté') + '</span>' +
+        (d.coinche > 1 ? ' <span class="tag c">' + (d.coinche === 2 ? 'Coinché' : 'Surcoinché') + '</span>' : '') +
+        (d.capot ? ' <span class="tag c">Capot</span>' : '') +
+        (d.belote ? ' belote ' + (d.belote === 'att' ? 'att.' : 'déf.') : '') + '</div></div>' +
+        '<div class="pts"><div class="a">+' + x.nous + '</div><div class="b">+' + x.eux + '</div></div>' +
+        '<button class="del" aria-label="Supprimer">×</button></li>';
+    }
+    ul.innerHTML = html;
+  }
+  $('#hist').addEventListener('click', function (e) {
+    var li = e.target.closest('li[data-i]'); if (!li) return;
+    var i = +li.dataset.i;
+    if (e.target.closest('.del')) {
+      if (confirm('Supprimer la donne n° ' + (i + 1) + ' ?')) { S.donnes.splice(i, 1); if (S.editing === i) S.editing = null; save(); renderPartie(); }
+      return;
+    }
+    S.editing = i;
+    S.draft = JSON.parse(JSON.stringify(S.donnes[i].draft));
+    renderCalc(); show('calc');
+  });
+  $('#newDonne').addEventListener('click', function () {
+    if (S.editing !== null) { S.editing = null; S.draft = freshDonne(); }
+    renderCalc(); show('calc');
+  });
+  $('#undo').addEventListener('click', function () {
+    if (!S.donnes.length) return;
+    if (confirm('Supprimer la dernière donne ?')) { S.donnes.pop(); S.editing = null; save(); renderPartie(); }
+  });
+  $('#newGame').addEventListener('click', function () {
+    if (!S.donnes.length || confirm('Commencer une nouvelle partie ? Les scores seront remis à zéro.')) {
+      S.donnes = []; S.editing = null; S.draft = freshDonne(); save(); renderPartie(); renderCalc();
+    }
+  });
+
+  /* ---------- tout atout ---------- */
+  function renderTA() {
+    var t = C.tablesToutAtout(S.rules);
+    $('#taContrats tbody').innerHTML = t.contrats.map(function (r) {
+      return '<tr><td>' + r.contrat + '</td><td>' + (r.attaque === null ? '—' : r.attaque) + '</td><td>' + (r.attaque === null ? '—' : r.defense) + '</td></tr>';
+    }).join('');
+    $('#taPoints tbody').innerHTML = t.points.map(function (r) {
+      return '<tr data-m="' + r.marque + '"><td>' + r.marque + '</td><td>' + (r.de === r.a ? r.de : r.de + ' à ' + r.a) + '</td></tr>';
+    }).join('');
+    $('#taRuleNote').textContent = 'Sans belote ni annonce. ' + (S.rules.plusQueDefense
+      ? 'Règle « plus que la défense » active : à 80, l\'attaque doit faire plus de 129.'
+      : 'L\'attaque doit seulement atteindre son contrat.');
+    renderTAConv();
+  }
+  function renderTAConv() {
+    var inp = $('#taIn');
+    var v = inp.value.replace(/[^0-9]/g, '');
+    if (v !== '' && +v > 258) v = '258';
+    if (inp.value !== v) inp.value = v;
+    $$('#taPoints tr').forEach(function (tr) { tr.classList.remove('hl'); });
+    if (v === '') { $('#taConv').textContent = '—'; $('#taMarq').textContent = '—'; return; }
+    var conv = C.convert(+v, 'ta');
+    var m = S.rules.arrondi ? C.round10(conv) : Math.floor(conv + 1e-9);
+    $('#taConv').textContent = fmt(conv);
+    $('#taMarq').textContent = m;
+    var tr = $('#taPoints tr[data-m="' + m + '"]'); if (tr) tr.classList.add('hl');
+  }
+  $('#taIn').addEventListener('input', renderTAConv);
+
+  /* ---------- réglages ---------- */
+  function openSettings(open) {
+    $('#sheet').classList.toggle('open', open); $('#sheetBg').classList.toggle('open', open);
+    if (open) {
+      $('#nameNous').value = S.names.nous; $('#nameEux').value = S.names.eux;
+      renderSettings();
+    }
+  }
+  function renderSettings() {
+    $$('#sheet .seg[data-k="target"] button').forEach(function (b) { b.classList.toggle('on', +b.dataset.v === S.target); });
+    $$('#sheet .seg[data-k="comptage"] button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === S.rules.comptage); });
+    $$('#sheet [data-rule]').forEach(function (i) { i.checked = !!S.rules[i.dataset.rule]; });
+  }
+  function rulesChanged() { save(); renderSettings(); renderCalc(); renderTA(); renderPartie(); renderRulesText(); }
+  $('#openSettings').addEventListener('click', function () { openSettings(true); });
+  $('#closeSettings').addEventListener('click', function () { openSettings(false); });
+  $('#sheetBg').addEventListener('click', function () { openSettings(false); });
+  $$('#sheet .seg').forEach(function (seg) {
+    seg.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      if (seg.dataset.k === 'target') S.target = +b.dataset.v; else S.rules.comptage = b.dataset.v;
+      rulesChanged();
+    });
+  });
+  $$('#sheet [data-rule]').forEach(function (i) { i.addEventListener('change', function () { S.rules[i.dataset.rule] = i.checked; rulesChanged(); }); });
+  ['nous', 'eux'].forEach(function (t) {
+    var inp = $('#name' + t.charAt(0).toUpperCase() + t.slice(1));
+    inp.addEventListener('input', function () { S.names[t] = inp.value.trim() || (t === 'nous' ? 'Nous' : 'Eux'); save(); renderPartie(); renderCalc(); });
+  });
+
+  function renderRulesText() {
+    var R = S.rules, s = [];
+    s.push('<b>Contrat réussi</b> si l\'attaque atteint son contrat avec ses points de cartes + belote + annonces' +
+      (R.plusQueDefense ? ', et fait plus que la défense (cartes + belote)' : '') + '. Un capot annoncé exige tous les plis.');
+    if (R.comptage === 'points') s.push('<b>Réussi :</b> l\'attaque marque ses points' + (R.arrondi ? ' arrondis' : '') + ' + le contrat ; la défense marque ses points' + (R.arrondi ? ' arrondis' : '') + '.');
+    else s.push('<b>Réussi :</b> l\'attaque marque le contrat ; la défense ne marque que sa belote et ses annonces.');
+    s.push('<b>Chuté :</b> la défense marque ' + (R.comptage === 'points' ? '160 + ' : '') + 'le contrat' + (R.chuteAnnoncesAtt ? ' + toutes les annonces' : ' + ses annonces') + ' ; l\'attaque garde seulement sa belote.');
+    s.push('<b>Coinche :</b> le contrat est multiplié par 2 (coinché) ou 4 (surcoinché) ; le camp gagnant marque 160 (250 si capot) + contrat × multiplicateur.');
+    s.push('<b>Tout atout :</b> les points réels (sur 258) sont ramenés sur 162 (× 162/258) avant comparaison et arrondi. Belote et annonces ne sont pas converties.');
+    $('#rulesText').innerHTML = s.join('<br><br>');
+  }
+
+  /* ---------- init ---------- */
+  renderPartie(); renderCalc(); renderTA(); renderRulesText();
+  show(S.view || 'partie');
+})();
+</script>
+</body>
+</html>
